@@ -1,0 +1,2307 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black" />
+  <meta name="theme-color" content="#000000" />
+  <title>SoundBridge</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Raleway:wght@300;400;600&display=swap" rel="stylesheet" />
+  <style>
+/* ── Design tokens ────────────────────────────────────────────────────────── */
+:root {
+  --bg:          #EFEFF4;
+  --surface-1:   #FFFFFF;
+  --surface-2:   #F5F5F5;
+  --surface-3:   #EAEAEA;
+  --border:      rgba(0,0,0,0.08);
+  --border-med:  rgba(0,0,0,0.14);
+  --text-1:      #111111;
+  --text-2:      #5A5A5A;
+  --text-3:      #AAAAAA;
+  --accent:      #5a8fa3;
+  --accent-dark: #3d5f7a;
+  --accent-dim:  rgba(90, 143, 163, 0.12);
+  --warn:        #d4622a;
+  --warn-dim:    rgba(212,98,42,0.10);
+  --ok:          #2d9e5f;
+  --ok-dim:      rgba(45,158,95,0.10);
+  --danger:      #c0392b;
+  --header-bg:   #1A1A1A;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: 'Inter', 'Helvetica Neue', -apple-system, system-ui, sans-serif;
+  background: var(--bg);
+  color: var(--text-1);
+  min-height: 100vh;
+  padding: 0 0 40px;
+  max-width: 480px;
+  margin: 0 auto;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+header {
+  background: var(--header-bg);
+  padding: 28px 20px 20px;
+  text-align: center;
+  position: sticky;
+  top: 0;
+  z-index: 10;
+}
+header h1 {
+  font-family: 'Raleway', sans-serif;
+  font-size: 1.55rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #FFFFFF;
+}
+
+section, .card {
+  margin-left: 16px;
+  margin-right: 16px;
+}
+
+.card {
+  background: var(--surface-1);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 4px 16px;
+  margin-bottom: 12px;
+  margin-top: 4px;
+  box-shadow: 0 1px 4px rgba(0,0,0,0.06);
+}
+.card h2 {
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  color: var(--text-3);
+  margin-bottom: 14px;
+}
+.card h3 {
+  font-size: 0.60rem;
+  font-weight: 700;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  color: var(--text-3);
+  margin: 20px 0 10px;
+}
+
+.btn-primary {
+  background: var(--accent);
+  color: #fff;
+  border: none;
+  border-radius: 100px;
+  padding: 14px 24px;
+  font-family: inherit;
+  font-size: 0.88rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+  width: 100%;
+  transition: background 0.15s, opacity 0.15s;
+}
+.btn-primary:hover   { background: var(--accent-dark); }
+.btn-primary:active  { opacity: 0.85; }
+.btn-primary:disabled { opacity: 0.4; cursor: default; }
+
+.btn-secondary {
+  background: var(--surface-3);
+  color: var(--text-2);
+  border: 1px solid var(--border);
+  border-radius: 100px;
+  padding: 10px 20px;
+  font-family: inherit;
+  font-size: 0.82rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s;
+}
+.btn-secondary:hover { background: #e0e0e0; color: var(--text-1); }
+.btn-secondary.small { padding: 7px 16px; font-size: 0.78rem; }
+
+.hint {
+  color: var(--text-3);
+  font-size: 0.78rem;
+  line-height: 1.5;
+}
+.muted { color: var(--text-3); }
+
+.discovery-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 14px;
+}
+.discovery-header h2 { margin-bottom: 0; }
+#discovery-status {
+  font-size: 0.75rem;
+  color: var(--text-3);
+  letter-spacing: 0.02em;
+  margin-bottom: 10px;
+}
+
+#speaker-list {
+  display: flex;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  -webkit-overflow-scrolling: touch;
+  gap: 12px;
+  margin: 8px -16px 0;
+  padding: 4px 16px 14px;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+#speaker-list::-webkit-scrollbar { display: none; }
+
+.speaker-card {
+  flex-shrink: 0;
+  scroll-snap-align: start;
+  width: min(68vw, 255px);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  padding: 24px 14px 18px;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s, box-shadow 0.15s;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  text-align: center;
+}
+.speaker-card:hover  { background: var(--surface-3); border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-dim); }
+.speaker-card:active { transform: scale(0.97); }
+
+.speaker-card .speaker-icon {
+  width: min(52vw, 196px);
+  height: min(52vw, 196px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  color: var(--text-1);
+}
+.speaker-card .speaker-icon svg {
+  width: 100%;
+  height: 100%;
+}
+
+.speaker-card .speaker-icon.emoji-icon {
+  font-size: min(43vw, 164px);
+  line-height: 1;
+  display: block;
+  width: auto;
+  height: auto;
+}
+
+.speaker-photo-wrap {
+  position: relative;
+}
+.speaker-photo {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  border-radius: 6px;
+  z-index: 1;
+}
+.speaker-photo-fallback {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 0;
+}
+.speaker-photo-fallback svg {
+  width: 100%;
+  height: 100%;
+}
+
+.speaker-card .speaker-info { min-width: 0; width: 100%; }
+.speaker-card .speaker-info .name {
+  font-weight: 700;
+  font-size: 0.88rem;
+  color: var(--text-1);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.speaker-card .speaker-info .ip {
+  font-size: 0.60rem;
+  color: var(--text-3);
+  margin-top: 3px;
+  font-family: 'SF Mono', 'Fira Code', monospace;
+  letter-spacing: 0.03em;
+}
+.speaker-arrow { display: none; }
+
+.setup-entry {
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+}
+.btn-setup-new {
+  width: 100%;
+  background: rgba(0,166,147,0.06);
+  border: 1px solid rgba(0,166,147,0.2);
+  border-radius: 12px;
+  padding: 14px 16px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  text-align: left;
+  transition: background 0.15s, border-color 0.15s;
+  color: var(--text-1);
+}
+.btn-setup-new:hover { background: rgba(0,166,147,0.1); border-color: var(--accent); }
+.setup-new-icon  { font-size: 1.3rem; flex-shrink: 0; }
+.setup-new-text  { flex: 1; }
+.setup-new-title { font-weight: 600; font-size: 0.88rem; color: var(--accent); }
+.setup-new-desc  { font-size: 0.72rem; color: var(--text-3); margin-top: 3px; }
+
+.manual-entry {
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+}
+.ip-row { display: flex; gap: 8px; margin-top: 8px; }
+.ip-row input {
+  flex: 1;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 11px 14px;
+  color: var(--text-1);
+  font-family: inherit;
+  font-size: 0.88rem;
+  outline: none;
+  transition: border-color 0.15s;
+}
+.ip-row input:focus { border-color: var(--accent); }
+.ip-row input::placeholder { color: var(--text-3); }
+
+.speaker-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 4px;
+}
+.speaker-header h2 {
+  font-size: 0.82rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--text-1);
+  margin: 0;
+  flex: 1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.badge {
+  background: var(--accent-dim);
+  color: var(--accent);
+  border-radius: 6px;
+  padding: 2px 8px;
+  font-size: 0.65rem;
+  font-family: 'SF Mono', 'Fira Code', monospace;
+  letter-spacing: 0.04em;
+  flex-shrink: 0;
+}
+
+.btn-home, .btn-power, .btn-settings {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 1.5px solid var(--border-med);
+  background: var(--surface-2);
+  color: var(--text-2);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transition: border-color 0.15s, color 0.15s, background 0.15s;
+}
+.btn-home:hover, .btn-settings:hover  { border-color: var(--accent); color: var(--accent); background: var(--accent-dim); }
+.btn-home:active, .btn-power:active, .btn-settings:active { transform: scale(0.92); }
+.btn-power:hover  { border-color: var(--danger); color: var(--danger); background: rgba(192,57,43,0.07); }
+
+.track-info {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  background: var(--surface-2);
+  border-radius: 14px;
+  border: 1px solid var(--border);
+  padding: 14px 16px 16px;
+  margin-bottom: 4px;
+  gap: 14px;
+}
+#album-art-container {
+  width: 160px;
+  height: 160px;
+  flex-shrink: 0;
+  border-radius: 10px;
+  overflow: hidden;
+  background: var(--surface-3);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 4px 20px rgba(0,0,0,0.15);
+}
+#album-art { width: 160px; height: 160px; object-fit: cover; border-radius: 10px; }
+#album-placeholder { font-size: 3.2rem; color: var(--text-3); }
+.track-details { width: 100%; text-align: center; min-width: 0; }
+.track-title {
+  font-weight: 700;
+  font-size: 1rem;
+  color: var(--text-1);
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.track-artist {
+  color: var(--text-2);
+  font-size: 0.85rem;
+  font-weight: 400;
+  margin-top: 5px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.track-source {
+  color: var(--text-3);
+  font-size: 0.60rem;
+  margin-top: 8px;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  font-weight: 600;
+}
+
+.source-bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 2px 18px;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 20px;
+}
+.source-bar-label {
+  font-size: 0.60rem;
+  font-weight: 700;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  color: var(--text-3);
+  flex-shrink: 0;
+  min-width: 34px;
+}
+.source-buttons {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.source-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 10px 16px;
+  border: 1.5px solid var(--border-med);
+  border-radius: 12px;
+  background: var(--surface-2);
+  color: var(--text-2);
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s, color 0.15s, box-shadow 0.15s;
+  font-family: inherit;
+  min-width: 72px;
+}
+.source-btn:hover {
+  background: var(--surface-3);
+  color: var(--text-1);
+  border-color: var(--border-med);
+}
+.source-btn:active { transform: scale(0.95); }
+.source-btn.active {
+  background: var(--accent-dim);
+  border-color: var(--accent);
+  color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(0,166,147,0.10);
+}
+.source-btn svg { flex-shrink: 0; }
+.source-btn-label {
+  font-size: 0.60rem;
+  font-weight: 700;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  line-height: 1;
+}
+
+.controls {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 28px;
+  margin: 8px 0 28px;
+}
+
+.ctrl-btn {
+  background: none;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  color: #111111;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: opacity 0.12s, transform 0.12s;
+  -webkit-tap-highlight-color: transparent;
+}
+.ctrl-btn:hover  { opacity: 0.5; }
+.ctrl-btn:active { transform: scale(0.88); opacity: 0.4; }
+.ctrl-btn svg    { display: block; }
+.ctrl-skip { padding: 10px; }
+
+.ctrl-btn.play-pause {
+  background: none;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+  margin: 0;
+  color: #111111;
+  padding: 8px;
+}
+.ctrl-btn.play-pause:hover { background: none; opacity: 0.5; }
+
+.volume-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 6px;
+}
+.vol-btn {
+  background: none;
+  border: none;
+  font-size: 1.0rem;
+  cursor: pointer;
+  padding: 4px;
+  color: var(--text-3);
+  transition: color 0.15s;
+}
+.vol-btn:hover { color: var(--text-2); }
+input[type="range"] {
+  flex: 1;
+  -webkit-appearance: none;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--surface-3);
+  outline: none;
+  cursor: pointer;
+}
+input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--accent);
+  cursor: pointer;
+  box-shadow: 0 1px 4px rgba(0,0,0,0.2);
+}
+.volume-label {
+  text-align: center;
+  font-size: 0.62rem;
+  color: var(--text-3);
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  font-weight: 600;
+  margin-bottom: 4px;
+}
+
+#presets-section { margin-top: 6px; }
+#presets-list { display: flex; flex-direction: column; gap: 6px; }
+
+.preset-card {
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  overflow: hidden;
+  transition: border-color 0.2s;
+}
+.preset-empty-card { opacity: 0.45; }
+
+.preset-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 14px;
+  gap: 10px;
+}
+.preset-card-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  flex: 1;
+}
+.preset-num-badge {
+  background: var(--surface-3);
+  color: var(--text-3);
+  border-radius: 8px;
+  width: 28px;
+  height: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  flex-shrink: 0;
+}
+.preset-card-info { min-width: 0; }
+.preset-card-name {
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--text-1);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.preset-card-source {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 4px;
+  flex-wrap: wrap;
+}
+.preset-card-source.muted { color: var(--text-3); font-size: 0.7rem; }
+
+.source-tag {
+  font-size: 0.60rem;
+  padding: 2px 8px;
+  border-radius: 100px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.source-cloud { background: var(--warn-dim); color: var(--warn); }
+.source-local { background: var(--ok-dim);   color: var(--ok); }
+
+.warn-tag { font-size: 0.66rem; color: var(--warn); font-weight: 500; }
+.ok-tag   { font-size: 0.66rem; color: var(--ok);   font-weight: 500; }
+
+.preset-card-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+.btn-play-preset {
+  background: var(--surface-3);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  width: 32px;
+  height: 32px;
+  color: var(--text-2);
+  font-size: 0.7rem;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.15s, color 0.15s;
+}
+.btn-play-preset:hover { background: var(--accent); color: #fff; border-color: var(--accent); }
+
+.btn-reassign {
+  background: transparent;
+  color: var(--accent);
+  border: 1px solid rgba(0,166,147,0.3);
+  border-radius: 100px;
+  padding: 5px 12px;
+  font-family: inherit;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s;
+  white-space: nowrap;
+}
+.btn-reassign:hover { background: var(--accent-dim); border-color: var(--accent); }
+
+.reassign-panel {
+  background: var(--surface-1);
+  border-top: 1px solid var(--border);
+  padding: 14px;
+}
+.reassign-label {
+  font-size: 0.60rem;
+  color: var(--text-3);
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  font-weight: 700;
+  margin-bottom: 10px;
+}
+.source-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin-bottom: 10px;
+}
+.source-chip {
+  background: var(--surface-3);
+  border: 1px solid var(--border);
+  border-radius: 100px;
+  padding: 6px 14px;
+  font-family: inherit;
+  font-size: 0.78rem;
+  font-weight: 500;
+  color: var(--text-2);
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s, color 0.15s;
+}
+.source-chip:hover    { background: #E0E0E0; color: var(--text-1); }
+.source-chip.selected { background: var(--accent-dim); border-color: var(--accent); color: var(--accent); }
+
+.radio-input-area {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+.radio-url-input, .radio-name-input {
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 10px 12px;
+  color: var(--text-1);
+  font-family: inherit;
+  font-size: 0.85rem;
+  outline: none;
+  transition: border-color 0.15s;
+}
+.radio-url-input:focus, .radio-name-input:focus { border-color: var(--accent); }
+.radio-url-input::placeholder, .radio-name-input::placeholder { color: var(--text-3); }
+
+.reassign-save { margin-bottom: 8px; }
+.reassign-save .btn-primary { padding: 11px; font-size: 0.85rem; }
+
+.btn-cancel-reassign {
+  background: none;
+  border: none;
+  color: var(--text-3);
+  font-family: inherit;
+  font-size: 0.75rem;
+  font-weight: 500;
+  cursor: pointer;
+  padding: 4px 0;
+  letter-spacing: 0.02em;
+  transition: color 0.15s;
+}
+.btn-cancel-reassign:hover { color: var(--text-2); }
+
+#group-section {
+  margin-top: 18px;
+  padding-top: 18px;
+  border-top: 1px solid var(--border);
+}
+.group-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+.group-header h3 { margin: 0; }
+
+.badge-green { background: var(--ok-dim); color: var(--ok); }
+.full-width  { width: 100%; }
+
+.btn-refresh {
+  background: none;
+  border: none;
+  color: var(--text-3);
+  font-size: 1rem;
+  cursor: pointer;
+  padding: 3px 6px;
+  border-radius: 6px;
+  margin-left: auto;
+  transition: color 0.15s;
+}
+.btn-refresh:hover    { color: var(--text-2); }
+.btn-refresh:disabled { opacity: 0.3; cursor: default; animation: spin 1s linear infinite; }
+
+#whole-house-volume {
+  background: rgba(0,166,147,0.06);
+  border: 1px solid rgba(0,166,147,0.18);
+  border-radius: 12px;
+  padding: 12px 14px;
+  margin-bottom: 10px;
+}
+.wh-label-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 10px;
+}
+.wh-label { font-size: 0.60rem; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--accent); }
+.wh-value { font-size: 0.85rem; color: var(--accent); font-weight: 700; min-width: 28px; text-align: right; }
+.wh-slider {
+  width: 100%;
+  -webkit-appearance: none;
+  height: 3px;
+  border-radius: 2px;
+  background: rgba(0,166,147,0.2);
+  outline: none;
+  cursor: pointer;
+}
+.wh-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--accent);
+  cursor: pointer;
+}
+
+.group-speaker-row {
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 12px 14px;
+  margin-top: 8px;
+  transition: border-color 0.2s;
+}
+.group-speaker-row.in-group {
+  border-color: rgba(0,166,147,0.3);
+  background: rgba(0,166,147,0.04);
+}
+.gsr-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.gsr-info  { display: flex; align-items: center; gap: 10px; }
+.gsr-icon  { font-size: 1.1rem; flex-shrink: 0; }
+.gsr-name  { font-weight: 600; font-size: 0.88rem; color: var(--text-1); }
+.gsr-status {
+  font-size: 0.62rem;
+  margin-top: 3px;
+  color: var(--accent);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.gsr-status.muted { color: var(--text-3); text-transform: none; letter-spacing: 0; font-weight: 400; }
+
+.btn-group-toggle {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: none;
+  font-size: 1.2rem;
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transition: background 0.15s, transform 0.1s;
+}
+.btn-group-toggle:active   { transform: scale(0.9); }
+.btn-group-toggle:disabled { opacity: 0.35; cursor: default; }
+.btn-add    { background: var(--accent); color: #fff; }
+.btn-add:hover  { background: var(--accent-dark); }
+.btn-remove { background: rgba(192,57,43,0.1); color: #c0392b; border: 1px solid rgba(192,57,43,0.2); }
+.btn-remove:hover { background: rgba(192,57,43,0.18); }
+
+.gsr-volume {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+}
+.vol-label {
+  font-size: 0.62rem;
+  color: var(--text-3);
+  min-width: 22px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  font-weight: 600;
+}
+.gsr-slider {
+  flex: 1;
+  -webkit-appearance: none;
+  height: 3px;
+  border-radius: 2px;
+  background: rgba(0,166,147,0.15);
+  outline: none;
+  cursor: pointer;
+}
+.gsr-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--accent);
+  cursor: pointer;
+}
+.vol-value { font-size: 0.75rem; color: var(--text-3); min-width: 26px; text-align: right; }
+
+.disconnect-row { margin-top: 18px; text-align: center; }
+
+.toast {
+  position: fixed;
+  bottom: 28px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #1A1A1A;
+  color: #fff;
+  border-radius: 100px;
+  padding: 10px 22px;
+  font-size: 0.82rem;
+  font-weight: 500;
+  z-index: 999;
+  box-shadow: 0 4px 20px rgba(0,0,0,0.25);
+  white-space: nowrap;
+  letter-spacing: 0.02em;
+  transition: opacity 0.3s;
+}
+.toast.error { background: var(--danger); }
+
+.wizard-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.55);
+  z-index: 100;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 0;
+}
+.wizard-modal {
+  background: var(--surface-1);
+  border: 1px solid var(--border);
+  border-radius: 20px 20px 0 0;
+  width: 100%;
+  max-width: 480px;
+  padding: 24px 24px 40px;
+  position: relative;
+  max-height: 92vh;
+  overflow-y: auto;
+  box-shadow: 0 -8px 40px rgba(0,0,0,0.15);
+}
+.wizard-close {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  background: var(--surface-3);
+  border: none;
+  color: var(--text-3);
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  font-size: 0.8rem;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: color 0.15s, background 0.15s;
+}
+.wizard-close:hover { color: var(--text-1); background: #ddd; }
+
+.wizard-progress {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 28px;
+  margin-top: 4px;
+}
+.wp-dot {
+  width: 8px; height: 8px;
+  border-radius: 50%;
+  background: var(--surface-3);
+  flex-shrink: 0;
+  transition: background 0.3s;
+}
+.wp-dot.active   { background: var(--accent); }
+.wp-dot.complete { background: var(--ok); }
+.wp-line {
+  flex: 1;
+  height: 2px;
+  background: var(--surface-3);
+  max-width: 40px;
+  transition: background 0.3s;
+}
+.wp-line.active { background: var(--accent); }
+
+.wizard-step { display: flex; flex-direction: column; gap: 14px; }
+.wizard-step h3 {
+  font-size: 1.08rem;
+  font-weight: 700;
+  color: var(--text-1);
+  letter-spacing: -0.01em;
+  line-height: 1.3;
+}
+.wizard-step p  { font-size: 0.88rem; color: var(--text-2); line-height: 1.6; }
+.wizard-big-icon { font-size: 2.2rem; line-height: 1; }
+.wizard-tip {
+  background: rgba(45,158,95,0.07);
+  border: 1px solid rgba(45,158,95,0.18);
+  border-radius: 10px;
+  padding: 10px 14px;
+  font-size: 0.78rem;
+  color: var(--ok);
+  line-height: 1.5;
+}
+.wizard-note { font-size: 0.78rem; color: var(--text-3); line-height: 1.5; }
+.wizard-network-badge {
+  background: var(--surface-2);
+  border: 1px dashed rgba(0,166,147,0.35);
+  border-radius: 10px;
+  padding: 12px 16px;
+  font-family: 'SF Mono', 'Fira Code', monospace;
+  font-size: 0.9rem;
+  color: var(--accent);
+  letter-spacing: 0.05em;
+  text-align: center;
+}
+
+.wizard-probe {
+  border-radius: 8px;
+  padding: 10px 14px;
+  font-size: 0.82rem;
+  font-weight: 500;
+  text-align: center;
+  background: var(--surface-2);
+  color: var(--text-2);
+}
+.probe-ok   { background: rgba(45,158,95,0.08);   color: var(--ok);    border: 1px solid rgba(45,158,95,0.2); }
+.probe-fail { background: rgba(192,57,43,0.07);   color: var(--danger); border: 1px solid rgba(192,57,43,0.18); }
+
+.wizard-form { display: flex; flex-direction: column; gap: 8px; }
+.wizard-label {
+  font-size: 0.62rem;
+  color: var(--text-3);
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  font-weight: 700;
+}
+.wizard-input {
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 12px 14px;
+  color: var(--text-1);
+  font-family: inherit;
+  font-size: 0.92rem;
+  outline: none;
+  width: 100%;
+  transition: border-color 0.15s;
+}
+.wizard-input:focus { border-color: var(--accent); }
+.wizard-input::placeholder { color: var(--text-3); }
+.wizard-pw-row { display: flex; gap: 8px; align-items: center; }
+.wizard-pw-row .wizard-input { flex: 1; }
+.btn-show-pw {
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  width: 46px; height: 46px;
+  font-size: 1rem;
+  cursor: pointer;
+  flex-shrink: 0;
+  color: var(--text-2);
+  transition: background 0.15s;
+}
+.btn-show-pw:hover { background: var(--surface-3); }
+
+.wizard-spinner {
+  width: 32px; height: 32px;
+  border: 2px solid var(--surface-3);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  animation: spin 0.7s linear infinite;
+  margin: 6px auto;
+}
+.btn-wizard-back {
+  background: none;
+  border: none;
+  color: var(--text-3);
+  font-family: inherit;
+  font-size: 0.82rem;
+  font-weight: 500;
+  cursor: pointer;
+  padding: 4px 0;
+  text-align: center;
+  letter-spacing: 0.02em;
+  transition: color 0.15s;
+}
+.btn-wizard-back:hover { color: var(--text-2); }
+
+.hidden { display: none !important; }
+
+.presets-tray {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  background: var(--surface-1);
+  border-radius: 0 0 16px 16px;
+  border-bottom: 1px solid var(--border-med);
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.12);
+  z-index: 100;
+  max-height: 85vh;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  transform: translateY(-100%);
+  transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.presets-tray:not(.hidden) {
+  transform: translateY(0);
+}
+
+.presets-tray-content {
+  padding: 20px 16px 28px;
+}
+
+.presets-tray-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 16px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--border);
+}
+
+.presets-tray-header h3 {
+  font-size: 1.1rem;
+  font-weight: 600;
+  color: var(--text-1);
+  margin: 0;
+}
+
+.btn-close-tray {
+  background: none;
+  border: none;
+  font-size: 1.4rem;
+  color: var(--text-2);
+  cursor: pointer;
+  padding: 4px 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.btn-close-tray:active { color: var(--text-1); }
+
+.presets-tray-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  max-height: calc(80vh - 100px);
+  overflow-y: auto;
+}
+
+.settings-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.5);
+  z-index: 101;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+.settings-modal {
+  background: var(--surface-1);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 24px;
+  max-width: 400px;
+  width: 100%;
+  max-height: 80vh;
+  overflow-y: auto;
+  position: relative;
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+}
+
+.settings-close {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  background: var(--surface-2);
+  border: none;
+  color: var(--text-3);
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.15s, color 0.15s;
+  font-size: 1.2rem;
+}
+
+.settings-close:hover {
+  background: var(--surface-3);
+  color: var(--text-1);
+}
+
+.settings-modal h3 {
+  font-size: 1.2rem;
+  font-weight: 600;
+  color: var(--text-1);
+  margin: 0 0 20px;
+  padding-right: 20px;
+}
+
+.settings-section {
+  margin-bottom: 20px;
+}
+
+.settings-section:last-child {
+  margin-bottom: 0;
+}
+
+.settings-label {
+  display: block;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--text-3);
+  margin-bottom: 10px;
+}
+
+.settings-row {
+  display: flex;
+  gap: 8px;
+}
+
+.settings-input {
+  flex: 1;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 10px 12px;
+  color: var(--text-1);
+  font-family: inherit;
+  font-size: 0.88rem;
+  outline: none;
+  transition: border-color 0.15s;
+}
+
+.settings-input:focus {
+  border-color: var(--accent);
+}
+
+.settings-input::placeholder {
+  color: var(--text-3);
+}
+
+.settings-btn {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 12px 14px;
+  cursor: pointer;
+  font-family: inherit;
+  font-size: 0.88rem;
+  color: var(--text-1);
+  transition: background 0.15s, border-color 0.15s;
+  margin-bottom: 8px;
+}
+
+.settings-btn:last-child {
+  margin-bottom: 0;
+}
+
+.settings-btn:hover {
+  background: var(--surface-3);
+  border-color: var(--accent);
+}
+
+.settings-btn:active {
+  transform: scale(0.98);
+}
+
+.settings-btn span:first-child {
+  font-size: 1.1rem;
+  flex-shrink: 0;
+}
+
+.product-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.product-card {
+  background: var(--surface-2);
+  border: 1.5px solid var(--border);
+  border-radius: 12px;
+  padding: 14px;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 8px;
+  transition: background 0.15s, border-color 0.15s, box-shadow 0.15s;
+}
+
+.product-card:hover {
+  background: var(--surface-3);
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(90, 143, 163, 0.1);
+}
+
+.product-card:active { transform: scale(0.98); }
+
+.product-icon {
+  font-size: 2.2rem;
+  line-height: 1;
+}
+
+.product-name {
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--text-1);
+  margin: 0;
+}
+
+.product-desc {
+  font-size: 0.7rem;
+  color: var(--text-3);
+  margin: 0;
+}
+
+.btn-presets {
+  width: 120px;
+  height: 120px;
+  background: none;
+  border: none;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transition: opacity 0.15s;
+}
+
+.btn-presets:hover  { opacity: 0.6; }
+.btn-presets:active { transform: scale(0.92); }
+
+.spinner {
+  display: inline-block;
+  width: 16px; height: 16px;
+  border: 2px solid var(--surface-3);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  animation: spin 0.7s linear infinite;
+  vertical-align: middle;
+  margin-right: 8px;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+  </style>
+</head>
+<body>
+
+  <!-- ── Header ─────────────────────────────────────────────── -->
+  <header>
+    <h1>SoundBridge</h1>
+  </header>
+
+  <!-- ── Speaker Discovery ──────────────────────────────────── -->
+  <section id="discovery-section" class="card">
+    <div class="discovery-header">
+      <h2>Speakers</h2>
+      <button id="btn-discover" class="btn-refresh" onclick="discoverSpeakers()" title="Refresh">↻</button>
+    </div>
+
+    <div id="discovery-results">
+      <p id="discovery-status" class="hint">Scanning your network…</p>
+      <div id="speaker-list"></div>
+    </div>
+
+    <!-- Set Up New Speaker -->
+    <div class="setup-entry">
+      <button class="btn-setup-new" onclick="openSetupWizard()">
+        <span class="setup-new-icon">📡</span>
+        <div class="setup-new-text">
+          <div class="setup-new-title">Set Up New Speaker</div>
+          <div class="setup-new-desc">Connect a speaker that's not on WiFi yet</div>
+        </div>
+        <span class="speaker-arrow">›</span>
+      </button>
+    </div>
+
+    <!-- Manual IP entry fallback -->
+    <div class="manual-entry">
+      <p class="hint">Not showing up? Enter its IP address:</p>
+      <div class="ip-row">
+        <input type="text" id="manual-ip" placeholder="e.g. 192.168.1.42" />
+        <button class="btn-secondary" onclick="connectManual()">Connect</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── WiFi Setup Wizard ───────────────────────────────────────────── -->
+  <div id="wifi-wizard" class="wizard-overlay hidden" onclick="wizardOverlayClick(event)">
+    <div class="wizard-modal">
+      <button class="wizard-close" onclick="closeSetupWizard()">✕</button>
+      <div class="wizard-progress">
+        <div class="wp-dot active" id="wdot-1"></div>
+        <div class="wp-line" id="wline-1"></div>
+        <div class="wp-dot" id="wdot-2"></div>
+        <div class="wp-line" id="wline-2"></div>
+        <div class="wp-dot" id="wdot-3"></div>
+        <div class="wp-line" id="wline-3"></div>
+        <div class="wp-dot" id="wdot-4"></div>
+        <div class="wp-line" id="wline-4"></div>
+        <div class="wp-dot" id="wdot-5"></div>
+      </div>
+      <div class="wizard-step" id="wstep-1">
+        <div class="wizard-big-icon">📦</div>
+        <h3>Which Bose speaker do you have?</h3>
+        <p>Select your product to see the specific steps to get it into WiFi setup mode.</p>
+        <div id="product-list" class="product-grid"></div>
+        <button class="btn-wizard-back" onclick="closeSetupWizard()">← Cancel</button>
+      </div>
+      <div class="wizard-step hidden" id="wstep-2">
+        <div class="wizard-big-icon" id="setup-icon">📻</div>
+        <h3 id="setup-title">Put your speaker in setup mode</h3>
+        <div id="setup-instructions"></div>
+        <button class="btn-primary" onclick="goToWizardStep(3)">It's ready →</button>
+        <button class="btn-wizard-back" onclick="goToWizardStep(1)">← Back</button>
+      </div>
+      <div class="wizard-step hidden" id="wstep-3">
+        <div class="wizard-big-icon">📶</div>
+        <h3>Connect your computer to the speaker's WiFi</h3>
+        <p>Open your computer's WiFi settings and look for a network starting with:</p>
+        <div class="wizard-network-badge">SoundTouch-XXXXXXXX</div>
+        <p class="wizard-note">It may take 30 seconds to appear. Connect to it the same way you'd join any WiFi network — no password needed.</p>
+        <div id="probe-status" class="wizard-probe hidden"></div>
+        <button class="btn-primary" onclick="checkSetupConnection()">Check connection ↻</button>
+        <button class="btn-wizard-back" onclick="goToWizardStep(2)">← Back</button>
+      </div>
+      <div class="wizard-step hidden" id="wstep-4">
+        <div class="wizard-big-icon">🏠</div>
+        <h3>Enter your home WiFi</h3>
+        <p>Type the name and password of the WiFi you want the speaker to use going forward.</p>
+        <div class="wizard-form">
+          <label class="wizard-label">WiFi network name</label>
+          <input type="text" id="wifi-ssid" class="wizard-input" placeholder="Your WiFi name" autocomplete="off" />
+          <label class="wizard-label">WiFi password</label>
+          <div class="wizard-pw-row">
+            <input type="password" id="wifi-password" class="wizard-input" placeholder="WiFi password" autocomplete="off" />
+            <button class="btn-show-pw" id="btn-show-pw" onclick="togglePasswordVisibility()">👁</button>
+          </div>
+        </div>
+        <button class="btn-primary" id="btn-send-wifi" onclick="provisionWifi()">Send to Speaker →</button>
+        <button class="btn-wizard-back" onclick="goToWizardStep(3)">← Back</button>
+      </div>
+      <div class="wizard-step hidden" id="wstep-5">
+        <div class="wizard-big-icon" id="provision-icon">⏳</div>
+        <h3 id="provision-title">Sending credentials…</h3>
+        <p id="provision-msg">Sending your WiFi information to the speaker. This takes a few seconds.</p>
+        <div class="wizard-spinner" id="provision-spinner"></div>
+        <button class="btn-primary hidden" id="btn-provision-retry" onclick="goToWizardStep(4)">← Try again</button>
+      </div>
+      <div class="wizard-step hidden" id="wstep-6">
+        <div class="wizard-big-icon">✅</div>
+        <h3>Almost there!</h3>
+        <p>The speaker received your WiFi credentials and is connecting to <strong id="joined-network-name">your network</strong>.</p>
+        <p style="margin-top:10px">Now <strong>reconnect your computer back to your home WiFi</strong>, then tap the button below.</p>
+        <div class="wizard-tip">⏱ Give the speaker about 30 seconds to finish connecting.</div>
+        <button class="btn-primary" onclick="finishSetupWizard()">Done — Find My Speaker</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Speaker Settings Modal ──────────────────────────────────── -->
+  <div id="speaker-settings-modal" class="settings-overlay hidden" onclick="closeSpeakerSettings(event)">
+    <div class="settings-modal">
+      <button class="settings-close" onclick="closeSpeakerSettings()">✕</button>
+      <h3>Speaker Settings</h3>
+      <div class="settings-section">
+        <label class="settings-label">Speaker Name</label>
+        <div class="settings-row">
+          <input type="text" id="speaker-rename-input" class="settings-input" placeholder="Enter speaker name" />
+          <button class="btn-secondary" onclick="saveSpeakerName()">Save</button>
+        </div>
+      </div>
+      <div class="settings-section">
+        <label class="settings-label">Bluetooth</label>
+        <button class="settings-btn" onclick="connectBluetoothDevice()">
+          <span>🔗</span>
+          <span>Connect a new device</span>
+        </button>
+        <button class="settings-btn" onclick="clearBluetoothList()">
+          <span>🗑️</span>
+          <span>Clear Bluetooth list</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Now Playing ────────────────────────────────────────── -->
+  <section id="player-section" class="card hidden">
+    <div class="speaker-header">
+      <button class="btn-home" onclick="disconnect()" title="All Speakers">
+        <svg viewBox="0 0 24 24" width="17" height="17" fill="currentColor"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg>
+      </button>
+      <h2 id="speaker-name">My Speaker</h2>
+      <span id="speaker-nav-indicator" class="badge hidden"></span>
+      <span id="speaker-ip-badge" class="badge" style="display:none"></span>
+      <button class="btn-presets" onclick="togglePresetsTray()" title="Presets">
+        <svg viewBox="0 0 24 16" width="56" height="36" fill="none" stroke="black" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="2" y="2" width="5" height="5" rx="0.5"/>
+          <rect x="9.5" y="2" width="5" height="5" rx="0.5"/>
+          <rect x="17" y="2" width="5" height="5" rx="0.5"/>
+          <rect x="2" y="9" width="5" height="5" rx="0.5"/>
+          <rect x="9.5" y="9" width="5" height="5" rx="0.5"/>
+          <rect x="17" y="9" width="5" height="5" rx="0.5"/>
+        </svg>
+      </button>
+      <button class="btn-power" onclick="sendKey('POWER')" title="Power">
+        <svg viewBox="0 0 24 24" width="17" height="17" fill="currentColor"><path d="M13 3h-2v10h2V3zm4.83 2.17l-1.42 1.42C17.99 7.86 19 9.81 19 12c0 3.87-3.13 7-7 7s-7-3.13-7-7c0-2.19 1.01-4.14 2.58-5.42L6.17 5.17C4.23 6.82 3 9.26 3 12c0 4.97 4.03 9 9 9s9-4.03 9-9c0-2.74-1.23-5.18-3.17-6.83z"/></svg>
+      </button>
+      <button class="btn-settings" onclick="openSpeakerSettings(currentSpeakerIp, currentSpeakerName)" title="Settings">
+        <svg viewBox="0 0 24 24" width="17" height="17" fill="currentColor"><path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l1.72-1.34c.15-.12.19-.34.1-.51l-1.63-2.82c-.12-.22-.38-.29-.59-.22l-2.03.81c-.42-.32-.86-.58-1.35-.78l-.31-2.16c-.04-.24-.24-.41-.5-.41h-3.26c-.26 0-.46.17-.49.41l-.31 2.16c-.49.2-.93.47-1.35.78l-2.03-.81c-.21-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.44.1.51l1.72 1.34c-.05.3-.07.62-.07.94s.02.64.07.94l-1.72 1.34c-.15.12-.19.34-.1.51l1.63 2.82c.12.22.38.29.59.22l2.03-.81c.42.32.86.58 1.35.78l.31 2.16c.04.24.24.41.5.41h3.26c.26 0 .46-.17.49-.41l.31-2.16c.49-.2.93-.47 1.35-.78l2.03.81c.21.08.47 0 .59-.22l1.63-2.82c.12-.22.07-.44-.1-.51l-1.72-1.34zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/></svg>
+      </button>
+    </div>
+
+    <div id="now-playing">
+      <div class="track-info">
+        <div id="album-art-container">
+          <img id="album-art" src="" alt="" class="hidden" />
+          <div id="album-placeholder">♪</div>
+        </div>
+        <div class="track-details">
+          <p id="track-name" class="track-title">—</p>
+          <p id="artist-name" class="track-artist">—</p>
+          <p id="source-name" class="track-source">—</p>
+        </div>
+      </div>
+    </div>
+
+    <div id="source-bar" class="source-bar hidden">
+      <span class="source-bar-label">Input</span>
+      <div id="source-buttons" class="source-buttons"></div>
+    </div>
+
+    <div class="controls">
+      <button class="ctrl-btn ctrl-skip" onclick="sendKey('PREV_TRACK')" title="Previous">
+        <svg width="40" height="40" viewBox="0 0 24 24" fill="currentColor"><path d="M7 6h2v12H7z"/><path d="M20 6v12L10 12z"/></svg>
+      </button>
+      <button class="ctrl-btn play-pause" id="btn-play-pause" onclick="sendKey('PLAY_PAUSE')" title="Play/Pause">
+        <svg id="icon-play" width="60" height="60" viewBox="0 0 24 24" fill="currentColor"><path d="M6 3v18l14-9z"/></svg>
+        <svg id="icon-pause" width="60" height="60" viewBox="0 0 24 24" fill="currentColor" class="hidden"><rect x="4" y="3" width="5.5" height="18" rx="1"/><rect x="14.5" y="3" width="5.5" height="18" rx="1"/></svg>
+      </button>
+      <button class="ctrl-btn ctrl-skip" onclick="sendKey('NEXT_TRACK')" title="Next">
+        <svg width="40" height="40" viewBox="0 0 24 24" fill="currentColor"><path d="M4 6v12l10-6z"/><path d="M15 6h2v12h-2z"/></svg>
+      </button>
+    </div>
+
+    <div class="volume-row">
+      <button class="vol-btn" onclick="sendKey('VOLUME_DOWN')">🔉</button>
+      <input type="range" id="volume-slider" min="0" max="100" value="30" oninput="setVolume(this.value)" />
+      <button class="vol-btn" onclick="sendKey('VOLUME_UP')">🔊</button>
+      <button class="vol-btn" onclick="sendKey('MUTE')" title="Mute">🔇</button>
+    </div>
+    <p class="volume-label">Volume: <span id="volume-value">30</span></p>
+
+    <div id="presets-tray" class="presets-tray hidden">
+      <div class="presets-tray-content">
+        <div class="presets-tray-header">
+          <h3>Presets</h3>
+          <button class="btn-close-tray" onclick="togglePresetsTray()" title="Close">✕</button>
+        </div>
+        <div id="presets-list" class="presets-tray-grid"><p class="hint">Loading presets…</p></div>
+      </div>
+    </div>
+
+    <div id="group-section">
+      <div class="group-header">
+        <h3>Multi-Room</h3>
+        <span id="group-status-badge" class="badge badge-green hidden"></span>
+        <button class="btn-refresh" id="btn-scan-group" onclick="scanForGroupSpeakers()" title="Refresh">↻</button>
+      </div>
+      <div id="whole-house-volume" class="hidden">
+        <div class="wh-label-row">
+          <span class="wh-label">All Rooms</span>
+          <span class="wh-value" id="wh-value">—</span>
+        </div>
+        <input type="range" id="wh-slider" min="0" max="100" value="30" oninput="setWholeHouseVolume(this.value)" class="wh-slider" />
+      </div>
+      <div id="group-speaker-list"><p class="hint">Looking for speakers…</p></div>
+    </div>
+
+    <div class="disconnect-row">
+      <button class="btn-secondary small" onclick="disconnect()">← All Speakers</button>
+    </div>
+  </section>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script>
+/* ── State ────────────────────────────────────────────────────────────────── */
+let currentSpeakerIp   = null;
+let currentSpeakerName = null;
+let pollingInterval    = null;
+let groupMembers       = {};
+let speakerVolumes     = {};
+let allSpeakers        = [];
+let volDebounces       = {};
+let discoveredSpeakers = [];
+
+/* ── Setup Wizard State ──────────────────────────────────────────────────── */
+let currentWizardStep = 1;
+let selectedProduct   = null;
+
+const BOSE_PRODUCTS = [
+  { id: 'st10', name: 'SoundTouch 10', icon: '🔊', instructions: '<p><strong>On the top of the speaker, simultaneously press and hold button 2 and the Vol - button.</strong></p><p style="margin-top: 12px">Hold them together until the <strong>WiFi status indicator light glows amber</strong>, then release the buttons.</p>' },
+  { id: 'st20', name: 'SoundTouch 20', icon: '🔊', instructions: '<p><strong>On the top of the speaker, simultaneously press and hold button 2 and the Vol - button.</strong></p><p style="margin-top: 12px">Hold them together until the <strong>WiFi status indicator light glows amber</strong>, then release the buttons.</p>' },
+  { id: 'st30', name: 'SoundTouch 30', icon: '🔊', instructions: '<p><strong>On the top of the speaker, simultaneously press and hold button 2 and the Vol - button.</strong></p><p style="margin-top: 12px">Hold them together until the <strong>WiFi status indicator light glows amber</strong>, then release the buttons.</p>' },
+  { id: 'st300', name: 'SoundTouch 300', icon: '📺', instructions: '<p><strong>Press and hold the WiFi button</strong> on the top back of the soundbar for about 5 seconds until you hear "Ready to connect" or see the light change.</p><p style="margin-top: 12px">Look for a small button labeled with a WiFi symbol (⊙) on the soundbar\'s rear top edge.</p>' },
+  { id: 'portable', name: 'SoundTouch Portable', icon: '🎵', instructions: '<p><strong>Hold down the Power/WiFi button</strong> (power button) on the speaker for 5-10 seconds until you hear "Ready to connect" or the LED blinks.</p><p style="margin-top: 12px">On the Portable, the power button also controls WiFi mode setup. Hold it longer than usual to enter setup mode.</p>' },
+  { id: 'wave', name: 'SoundTouch Wave', icon: '📻', instructions: '<p><strong>Press and hold the Setup button</strong> (usually on the back of the Wave) for 3-5 seconds until the WiFi LED starts blinking or you hear a tone.</p><p style="margin-top: 12px">On some models, you may need to press a menu button first to access the setup option. Consult your device if the Setup button isn\'t visible.</p>' },
+  { id: 'sa5', name: 'SA-5 Amplifier', icon: '🎚️', instructions: '<p><strong>Press the WiFi/Power button</strong> on the front panel for 5 seconds until you hear "Ready to connect" or the WiFi indicator light changes.</p><p style="margin-top: 12px">The SA-5 is a wireless amplifier. The WiFi button is on the front near the input selection.</p>' }
+];
+
+function showToast(msg, isError = false) {
+  const toast = document.getElementById('toast');
+  toast.textContent = msg;
+  toast.className = 'toast' + (isError ? ' error' : '');
+  setTimeout(() => toast.classList.add('hidden'), 3000);
+}
+
+function showPlayer(ip, name) {
+  currentSpeakerIp   = ip;
+  currentSpeakerName = name || ip;
+  document.getElementById('discovery-section').classList.add('hidden');
+  document.getElementById('player-section').classList.remove('hidden');
+  document.getElementById('speaker-name').textContent = currentSpeakerName;
+  document.getElementById('speaker-ip-badge').textContent = ip;
+  updateSpeakerNav();
+  loadVolume();
+  loadPresets();
+  loadSources();
+  scanForGroupSpeakers();
+  startPolling();
+}
+
+function disconnect() {
+  stopPolling();
+  currentSpeakerIp = null;
+  currentSpeakerName = null;
+  groupMembers = {};
+  speakerVolumes = {};
+  allSpeakers = [];
+  volDebounces = {};
+  document.getElementById('player-section').classList.add('hidden');
+  document.getElementById('discovery-section').classList.remove('hidden');
+  document.getElementById('discovery-results').classList.add('hidden');
+  document.getElementById('group-speaker-list').innerHTML = '<p class="hint">Looking for speakers…</p>';
+}
+
+let settingsModalSpeakerIp = null;
+
+function openSpeakerSettings(ip, name) {
+  settingsModalSpeakerIp = ip;
+  document.getElementById('speaker-rename-input').value = name;
+  document.getElementById('speaker-settings-modal').classList.remove('hidden');
+}
+
+function closeSpeakerSettings(event) {
+  if (event && event.target !== document.getElementById('speaker-settings-modal')) return;
+  document.getElementById('speaker-settings-modal').classList.add('hidden');
+  settingsModalSpeakerIp = null;
+}
+
+async function saveSpeakerName() {
+  const newName = document.getElementById('speaker-rename-input').value.trim();
+  if (!newName) { showToast('Please enter a speaker name', true); return; }
+  try {
+    const res = await fetch(`/api/speaker/${settingsModalSpeakerIp}/rename`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: newName }) });
+    const data = await res.json();
+    if (data.success) { showToast('Speaker renamed successfully'); closeSpeakerSettings(); discoverSpeakers(); }
+    else { showToast('Failed to rename speaker', true); }
+  } catch (e) { showToast('Error renaming speaker', true); }
+}
+
+async function connectBluetoothDevice() {
+  try {
+    const res = await fetch(`/api/speaker/${settingsModalSpeakerIp}/bluetooth/connect`, { method: 'POST', headers: { 'Content-Type': 'application/json' } });
+    const data = await res.json();
+    if (data.success) { showToast('Bluetooth pairing mode activated. Check your speaker for pairing options.'); }
+    else { showToast('Failed to activate Bluetooth pairing', true); }
+  } catch (e) { showToast('Error activating Bluetooth pairing', true); }
+}
+
+async function clearBluetoothList() {
+  if (!confirm('Are you sure you want to clear the Bluetooth device list? This will unpair all connected devices.')) return;
+  try {
+    const res = await fetch(`/api/speaker/${settingsModalSpeakerIp}/bluetooth/clear`, { method: 'POST', headers: { 'Content-Type': 'application/json' } });
+    const data = await res.json();
+    if (data.success) { showToast('Bluetooth list cleared'); }
+    else { showToast('Failed to clear Bluetooth list', true); }
+  } catch (e) { showToast('Error clearing Bluetooth list', true); }
+}
+
+function getBoseModelKey(speakerName) {
+  const n = (speakerName || '').toLowerCase();
+  if (n.includes('sa-5') || n.includes('sa5')) return 'sa5';
+  if (n.includes('300') || n.includes('soundbar')) return 'st300';
+  if ((n.includes('soundtouch') || n.includes('sound touch')) && /\b30\b/.test(n)) return 'st30';
+  if (n.includes('20')) return 'st20';
+  if (n.includes('10')) return 'st10';
+  if (n.includes('portable') || n.includes('mini') || n.includes('flex')) return 'portable';
+  if (n.includes('wave') || n.includes('radio') || n.includes('music system')) return 'wave';
+  return null;
+}
+
+function getBoseModelSvg(speakerName) {
+  const n = (speakerName || '').toLowerCase();
+  if (n.includes('300') || n.includes('soundbar')) return '<svg viewBox="0 0 200 80" fill="none" stroke="currentColor" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="16" width="188" height="48" rx="12"/><rect x="20" y="27" width="118" height="26" rx="5"/><circle cx="163" cy="40" r="13"/><circle cx="163" cy="40" r="6.5"/></svg>';
+  if (n.includes('soundtouch') && /\b30\b/.test(n)) return '<svg viewBox="0 0 240 110" fill="none" stroke="currentColor" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="10" width="224" height="90" rx="12"/><circle cx="62" cy="55" r="28"/><circle cx="62" cy="55" r="14"/><circle cx="62" cy="55" r="5"/><circle cx="162" cy="55" r="28"/><circle cx="162" cy="55" r="14"/><circle cx="162" cy="55" r="5"/><rect x="206" y="30" width="16" height="6" rx="2"/><rect x="206" y="43" width="12" height="6" rx="2"/><rect x="206" y="56" width="14" height="6" rx="2"/></svg>';
+  if (n.includes('20')) return '<svg viewBox="0 0 220 110" fill="none" stroke="currentColor" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="14" width="204" height="82" rx="12"/><circle cx="54" cy="55" r="28"/><circle cx="54" cy="55" r="14"/><circle cx="54" cy="55" r="5"/><rect x="106" y="30" width="84" height="6" rx="2"/><rect x="106" y="44" width="68" height="6" rx="2"/><rect x="106" y="58" width="76" height="6" rx="2"/><rect x="106" y="72" width="54" height="6" rx="2"/></svg>';
+  if (n.includes('10')) return '<svg viewBox="0 0 150 150" fill="none" stroke="currentColor" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"><rect x="12" y="12" width="126" height="126" rx="16"/><circle cx="75" cy="75" r="42"/><circle cx="75" cy="75" r="22"/><circle cx="75" cy="75" r="8"/></svg>';
+  if (n.includes('portable') || n.includes('mini') || n.includes('flex')) return '<svg viewBox="0 0 130 180" fill="none" stroke="currentColor" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"><rect x="18" y="15" width="94" height="150" rx="47"/><circle cx="65" cy="88" r="30"/><circle cx="65" cy="88" r="15"/><circle cx="65" cy="88" r="6"/></svg>';
+  if (n.includes('wave') || n.includes('radio') || n.includes('music system')) return '<svg viewBox="0 0 240 120" fill="none" stroke="currentColor" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"><path d="M14 38 C14 22 56 14 120 14 C184 14 226 22 226 38 L226 96 C226 110 184 116 120 116 C56 116 14 110 14 96 Z"/><rect x="28" y="50" width="110" height="5" rx="2"/><rect x="28" y="63" width="94" height="5" rx="2"/><rect x="28" y="76" width="104" height="5" rx="2"/><circle cx="188" cy="68" r="22"/><circle cx="188" cy="68" r="11"/><circle cx="188" cy="68" r="4"/></svg>';
+  return null;
+}
+
+async function discoverSpeakers() {
+  const btn = document.getElementById('btn-discover');
+  const status = document.getElementById('discovery-status');
+  const list = document.getElementById('speaker-list');
+  if (btn) { btn.disabled = true; btn.textContent = '…'; }
+  status.textContent = 'Searching for speakers…';
+  list.innerHTML = '';
+  document.getElementById('discovery-results')?.classList.remove('hidden');
+  try {
+    const res = await fetch('/api/discover');
+    const data = await res.json();
+    if (data.speakers.length === 0) {
+      status.textContent = 'No speakers found. Make sure they\'re on and connected to WiFi.';
+    } else {
+      status.textContent = '';
+      discoveredSpeakers = data.speakers;
+      data.speakers.forEach(s => {
+        const card = document.createElement('div');
+        card.className = 'speaker-card';
+        const modelSvg = getBoseModelSvg(s.name);
+        card.innerHTML = `<span class="speaker-icon speaker-photo-wrap"><img class="speaker-photo" src="/api/speaker-image?ip=${encodeURIComponent(s.ip)}" alt="${s.name}" /><span class="speaker-photo-fallback">${modelSvg || '🔊'}</span></span><div class="speaker-info"><div class="name">${s.name}</div><div class="ip">${s.ip}</div></div>`;
+        const img = card.querySelector('.speaker-photo');
+        img.addEventListener('error', () => img.style.display = 'none');
+        card.onclick = () => connectToSpeaker(s.ip, s.name);
+        list.appendChild(card);
+      });
+    }
+  } catch (_) {
+    status.textContent = 'Search failed. Try the refresh button or enter an IP address below.';
+  }
+  if (btn) { btn.disabled = false; btn.textContent = '↻'; }
+}
+
+document.addEventListener('DOMContentLoaded', discoverSpeakers);
+
+async function connectManual() {
+  const ip = document.getElementById('manual-ip').value.trim();
+  if (!ip) { showToast('Please enter an IP address', true); return; }
+  await connectToSpeaker(ip);
+}
+
+async function connectToSpeaker(ip, name) {
+  showToast('Connecting…');
+  try {
+    const res = await fetch(`/api/speaker/${ip}/info`);
+    const data = await res.json();
+    if (!data.success) throw new Error(data.error);
+    const speakerName = name || data.data?.info?.name || 'My Bose Speaker';
+    showPlayer(ip, speakerName);
+  } catch (e) { showToast(`Could not connect to ${ip}. Is it on?`, true); }
+}
+
+async function refreshNowPlaying() {
+  if (!currentSpeakerIp) return;
+  try {
+    const res = await fetch(`/api/speaker/${currentSpeakerIp}/now_playing`);
+    const data = await res.json();
+    if (!data.success) return;
+    const np = data.data?.nowPlaying;
+    const track = np?.track || np?.stationName || '';
+    const artist = np?.artist || '';
+    const source = np?.['$']?.source || '';
+    const playStatus = np?.['$']?.playStatus || '';
+    const art = np?.art?.['_'] || np?.art || '';
+    document.getElementById('track-name').textContent = track || '—';
+    document.getElementById('artist-name').textContent = artist || '—';
+    document.getElementById('source-name').textContent = source ? `Source: ${source}` : '';
+    const isPlaying = playStatus === 'PLAY_STATE' || playStatus === 'BUFFERING_STATE';
+    document.getElementById('icon-play')?.classList.toggle('hidden', isPlaying);
+    document.getElementById('icon-pause')?.classList.toggle('hidden', !isPlaying);
+    document.querySelectorAll('.source-btn').forEach(b => b.classList.remove('active'));
+    if (source) document.getElementById(`src-btn-${source}`)?.classList.add('active');
+    const imgEl = document.getElementById('album-art');
+    const phEl = document.getElementById('album-placeholder');
+    if (art) { imgEl.src = art; imgEl.classList.remove('hidden'); phEl.classList.add('hidden'); }
+    else { imgEl.classList.add('hidden'); phEl.classList.remove('hidden'); }
+  } catch (_) {}
+}
+
+async function loadVolume() {
+  try {
+    const res = await fetch(`/api/speaker/${currentSpeakerIp}/volume`);
+    const data = await res.json();
+    if (!data.success) return;
+    const vol = parseInt(data.data?.volume?.targetvolume || 30, 10);
+    document.getElementById('volume-slider').value = vol;
+    document.getElementById('volume-value').textContent = vol;
+  } catch (_) {}
+}
+
+let volumeDebounce = null;
+function setVolume(val) {
+  document.getElementById('volume-value').textContent = val;
+  clearTimeout(volumeDebounce);
+  volumeDebounce = setTimeout(async () => {
+    try { await fetch(`/api/speaker/${currentSpeakerIp}/volume`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ level: val }) }); } catch (_) {}
+  }, 200);
+}
+
+async function sendKey(key) {
+  if (!currentSpeakerIp) return;
+  try {
+    await fetch(`/api/speaker/${currentSpeakerIp}/key`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ key }) });
+    setTimeout(refreshNowPlaying, 500);
+  } catch (e) { showToast('Command failed', true); }
+}
+
+const CLOUD_SOURCES = ['TUNEIN', 'PANDORA', 'AMAZON', 'DEEZER', 'SIRIUSXM', 'IHEART', 'RHAPSODY'];
+const LOCAL_SOURCES = ['BLUETOOTH', 'AIRPLAY', 'AUX', 'OPTICAL', 'HDMI'];
+let availableSources = [];
+let reassignPresetId = null;
+let reassignPending = null;
+
+function sourceLabel(source) {
+  const map = { TUNEIN: 'TuneIn', PANDORA: 'Pandora', AMAZON: 'Amazon Music', DEEZER: 'Deezer', SIRIUSXM: 'SiriusXM', IHEART: 'iHeartRadio', SPOTIFY: 'Spotify', BLUETOOTH: 'Bluetooth', AIRPLAY: 'AirPlay', AUX: 'AUX', OPTICAL: 'Optical', HDMI: 'HDMI', INTERNET_RADIO: 'Radio Stream' };
+  return map[source] || source;
+}
+
+async function loadAvailableSources() {
+  try {
+    const res = await fetch(`/api/speaker/${currentSpeakerIp}/sources`);
+    const data = await res.json();
+    const raw = data.data?.sources?.sourceItem;
+    const list = raw ? (Array.isArray(raw) ? raw : [raw]) : [];
+    availableSources = list.filter(s => LOCAL_SOURCES.includes(s['$']?.source)).map(s => ({ source: s['$']?.source, name: s['_'] || s['$']?.source }));
+  } catch (_) {}
+}
+
+async function loadPresets() {
+  const list = document.getElementById('presets-list');
+  list.innerHTML = '<p class="hint">Loading presets…</p>';
+  await loadAvailableSources();
+  try {
+    const res = await fetch(`/api/speaker/${currentSpeakerIp}/presets`);
+    const data = await res.json();
+    if (!data.success) throw new Error();
+    const raw = data.data?.presets?.preset;
+    const presets = raw ? (Array.isArray(raw) ? raw : [raw]) : [];
+    renderPresets(presets);
+  } catch (_) { list.innerHTML = '<p class="hint">Could not load presets.</p>'; }
+}
+
+function renderPresets(presets) {
+  const list = document.getElementById('presets-list');
+  list.innerHTML = '';
+  for (let i = 1; i <= 6; i++) {
+    const preset = presets.find(p => p['$']?.id === String(i));
+    const item = preset?.ContentItem;
+    const source = item?.['$']?.source || '';
+    const name = item?.itemName || '';
+    const isCloud = CLOUD_SOURCES.includes(source);
+    const isEmpty = !preset;
+    const card = document.createElement('div');
+    card.className = 'preset-card' + (isEmpty ? ' preset-empty-card' : '');
+    card.id = `preset-card-${i}`;
+    card.innerHTML = `<div class="preset-card-top"><div class="preset-card-left"><span class="preset-num-badge">${i}</span><div class="preset-card-info"><div class="preset-card-name">${name || '—'}</div>${source ? `<div class="preset-card-source"><span class="source-tag ${isCloud ? 'source-cloud' : 'source-local'}">${sourceLabel(source)}</span>${isCloud ? '<span class="warn-tag">⚠ Stops May 6</span>' : '<span class="ok-tag">✓ Will work</span>'}</div>` : '<div class="preset-card-source muted">Empty slot</div>'}</div></div><div class="preset-card-actions">${!isEmpty ? `<button class="btn-play-preset" onclick="selectPreset(${i})" title="Play">▶</button>` : ''}<button class="btn-reassign" onclick="toggleReassignPanel(${i})">Assign</button></div></div><div class="reassign-panel hidden" id="reassign-panel-${i}"><p class="reassign-label">Switch to an input:</p><div class="source-chips" id="source-chips-${i}">${availableSources.length ? availableSources.map(s => `<button class="source-chip" id="chip-${i}-${s.source}" onclick="selectForReassign(${i}, '${s.source}', '', '', '${s.name}')">${sourceLabel(s.source)}</button>`).join('') : '<span class="hint">No local inputs found</span>'}<button class="source-chip" id="chip-${i}-RADIO" onclick="showRadioInput(${i})">📻 Radio URL</button></div><div class="radio-input-area hidden" id="radio-area-${i}"><input type="url" class="radio-url-input" id="radio-url-${i}" placeholder="https://stream.example.com/radio.mp3" /><input type="text" class="radio-name-input" id="radio-name-${i}" placeholder="Station name" /></div><div class="reassign-save hidden" id="reassign-save-${i}"><button class="btn-primary" onclick="saveToPreset(${i})">💾 Save to Preset ${i}</button></div><button class="btn-cancel-reassign" onclick="toggleReassignPanel(${i})">Cancel</button></div>`;
+    list.appendChild(card);
+  }
+}
+
+function toggleReassignPanel(id) {
+  if (reassignPresetId && reassignPresetId !== id) { document.getElementById(`reassign-panel-${reassignPresetId}`)?.classList.add('hidden'); }
+  const panel = document.getElementById(`reassign-panel-${id}`);
+  const isOpen = !panel.classList.contains('hidden');
+  panel.classList.toggle('hidden', isOpen);
+  if (!isOpen) { reassignPresetId = id; reassignPending = null; document.getElementById(`radio-area-${id}`)?.classList.add('hidden'); document.getElementById(`reassign-save-${id}`)?.classList.add('hidden'); document.querySelectorAll(`#source-chips-${id} .source-chip`).forEach(c => c.classList.remove('selected')); }
+  else { reassignPresetId = null; }
+}
+
+function selectForReassign(id, source, location, sourceAccount, name) {
+  reassignPending = { source, location, sourceAccount, itemName: name };
+  document.querySelectorAll(`#source-chips-${id} .source-chip`).forEach(c => c.classList.remove('selected'));
+  document.getElementById(`chip-${id}-${source}`)?.classList.add('selected');
+  document.getElementById(`radio-area-${id}`)?.classList.add('hidden');
+  document.getElementById(`reassign-save-${id}`)?.classList.remove('hidden');
+}
+
+function showRadioInput(id) {
+  document.querySelectorAll(`#source-chips-${id} .source-chip`).forEach(c => c.classList.remove('selected'));
+  document.getElementById(`chip-${id}-RADIO`)?.classList.add('selected');
+  document.getElementById(`radio-area-${id}`)?.classList.remove('hidden');
+  document.getElementById(`reassign-save-${id}`)?.classList.remove('hidden');
+  reassignPending = null;
+}
+
+async function saveToPreset(id) {
+  const radioUrl = document.getElementById(`radio-url-${id}`)?.value?.trim();
+  const radioName = document.getElementById(`radio-name-${id}`)?.value?.trim() || 'Radio Stream';
+  if (radioUrl) { reassignPending = { source: 'INTERNET_RADIO', location: radioUrl, sourceAccount: '', itemName: radioName }; }
+  if (!reassignPending) { showToast('Pick a source first', true); return; }
+  const saveBtn = document.querySelector(`#reassign-save-${id} button`);
+  if (saveBtn) { saveBtn.disabled = true; saveBtn.textContent = 'Switching…'; }
+  try {
+    const switchRes = await fetch(`/api/speaker/${currentSpeakerIp}/select`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(reassignPending) });
+    if (!(await switchRes.json()).success) throw new Error('Could not switch source');
+    await new Promise(r => setTimeout(r, 1500));
+    if (saveBtn) { saveBtn.textContent = 'Saving… (3s)'; }
+    const saveRes = await fetch(`/api/speaker/${currentSpeakerIp}/preset/${id}/save`, { method: 'POST', headers: { 'Content-Type': 'application/json' } });
+    if (!(await saveRes.json()).success) throw new Error('Could not save preset');
+    showToast(`Preset ${id} saved!`);
+    toggleReassignPanel(id);
+    setTimeout(loadPresets, 500);
+    setTimeout(refreshNowPlaying, 800);
+  } catch (e) {
+    showToast(e.message || 'Could not save preset', true);
+    if (saveBtn) { saveBtn.disabled = false; saveBtn.textContent = `💾 Save to Preset ${id}`; }
+  }
+}
+
+async function selectPreset(id) {
+  try {
+    await fetch(`/api/speaker/${currentSpeakerIp}/preset/${id}`, { method: 'POST' });
+    showToast(`Playing preset ${id}`);
+    setTimeout(refreshNowPlaying, 800);
+    setTimeout(() => togglePresetsTray(false), 500);
+  } catch (_) { showToast('Could not play preset', true); }
+}
+
+function togglePresetsTray(shouldOpen = null) {
+  const tray = document.getElementById('presets-tray');
+  if (!tray) return;
+  const isOpen = !tray.classList.contains('hidden');
+  const willOpen = shouldOpen !== null ? shouldOpen : !isOpen;
+  tray.classList.toggle('hidden', !willOpen);
+}
+
+function startPolling() { refreshNowPlaying(); pollingInterval = setInterval(refreshNowPlaying, 5000); }
+function stopPolling() { clearInterval(pollingInterval); pollingInterval = null; }
+
+async function loadGroupStatus() {
+  try {
+    const res = await fetch(`/api/speaker/${currentSpeakerIp}/zone`);
+    const data = await res.json();
+    const raw = data.data?.zone?.member;
+    const list = raw ? (Array.isArray(raw) ? raw : [raw]) : [];
+    groupMembers = {};
+    for (const m of list) {
+      const ip = m['$']?.ipaddress || m.ipaddress;
+      if (ip && ip !== currentSpeakerIp) { groupMembers[ip] = { ip, name: ip, deviceId: m['_'] || '' }; }
+    }
+    updateGroupBadge();
+  } catch (_) {}
+}
+
+function updateGroupBadge() {
+  const badge = document.getElementById('group-status-badge');
+  const whVol = document.getElementById('whole-house-volume');
+  const count = Object.keys(groupMembers).length;
+  if (count > 0) {
+    badge.textContent = `● ${count + 1} speakers`;
+    badge.classList.remove('hidden');
+    whVol.classList.remove('hidden');
+    const masterVol = parseInt(document.getElementById('volume-slider').value, 10);
+    document.getElementById('wh-slider').value = masterVol;
+    document.getElementById('wh-value').textContent = masterVol;
+  } else { badge.classList.add('hidden'); whVol.classList.add('hidden'); }
+}
+
+let whDebounce = null;
+function setWholeHouseVolume(val) {
+  document.getElementById('wh-value').textContent = val;
+  document.getElementById('volume-slider').value = val;
+  document.getElementById('volume-value').textContent = val;
+  for (const ip of Object.keys(groupMembers)) {
+    const safeId = ip.replace(/\./g, '-');
+    const slider = document.querySelector(`#gsr-${safeId} .gsr-slider`);
+    const label = document.getElementById(`gvol-${safeId}`);
+    if (slider) slider.value = val;
+    if (label) label.textContent = val;
+    speakerVolumes[ip] = parseInt(val, 10);
+  }
+  clearTimeout(whDebounce);
+  whDebounce = setTimeout(async () => {
+    try { await fetch(`/api/speaker/${currentSpeakerIp}/volume`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ level: val }) }); } catch (_) {}
+    const promises = Object.keys(groupMembers).map(ip => fetch(`/api/speaker/${ip}/volume`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ level: val }) }).catch(() => {}));
+    await Promise.all(promises);
+  }, 200);
+}
+
+async function scanForGroupSpeakers() {
+  const btn = document.getElementById('btn-scan-group');
+  const list = document.getElementById('group-speaker-list');
+  if (btn) { btn.disabled = true; btn.textContent = '…'; }
+  try {
+    const res = await fetch('/api/discover');
+    const data = await res.json();
+    allSpeakers = data.speakers.filter(s => s.ip !== currentSpeakerIp);
+    await loadGroupStatus();
+    for (const ip of Object.keys(groupMembers)) { await loadSpeakerVolume(ip); }
+    renderGroupList();
+  } catch (_) { list.innerHTML = '<p class="hint">Could not find speakers. Tap ↻ to try again.</p>'; }
+  if (btn) { btn.disabled = false; btn.textContent = '↻'; }
+}
+
+async function loadSpeakerVolume(ip) {
+  try {
+    const res = await fetch(`/api/speaker/${ip}/volume`);
+    const data = await res.json();
+    if (data.success) { speakerVolumes[ip] = parseInt(data.data?.volume?.targetvolume || 30, 10); }
+  } catch (_) {}
+}
+
+function renderGroupList() {
+  const list = document.getElementById('group-speaker-list');
+  if (allSpeakers.length === 0) { list.innerHTML = '<p class="hint" style="margin-top:10px">No other speakers found. Make sure they are on and connected to the same WiFi.</p>'; return; }
+  list.innerHTML = '';
+  for (const speaker of allSpeakers) {
+    const inGroup = !!groupMembers[speaker.ip];
+    const vol = speakerVolumes[speaker.ip] ?? 30;
+    const safeId = speaker.ip.replace(/\./g, '-');
+    const row = document.createElement('div');
+    row.className = 'group-speaker-row' + (inGroup ? ' in-group' : '');
+    row.id = `gsr-${safeId}`;
+    row.innerHTML = `<div class="gsr-top"><div class="gsr-info"><span class="gsr-icon">🔊</span><div><div class="gsr-name">${speaker.name}</div>${inGroup ? '<div class="gsr-status">In group</div>' : '<div class="gsr-status muted">Not in group</div>'}</div></div><button class="btn-group-toggle ${inGroup ? 'btn-remove' : 'btn-add'}" id="gtoggle-${safeId}" onclick="${inGroup ? `removeFromGroup('${speaker.ip}')` : `addToGroup('${speaker.ip}', '${speaker.name.replace(/'/g, "\\'")}')`}">${inGroup ? '−' : '+'}</button></div>${inGroup ? `<div class="gsr-volume"><span class="vol-label">Vol</span><input type="range" min="0" max="100" value="${vol}" oninput="setSpeakerVolume('${speaker.ip}', this.value)" class="gsr-slider" /><span class="vol-value" id="gvol-${safeId}">${vol}</span></div>` : ''}`;
+    list.appendChild(row);
+  }
+  updateGroupBadge();
+}
+
+async function addToGroup(ip, name) {
+  const btn = document.getElementById(`gtoggle-${ip.replace(/\./g, '-')}`);
+  if (btn) { btn.disabled = true; btn.textContent = '…'; }
+  try {
+    const idRes = await fetch(`/api/speaker/${ip}/deviceid`);
+    const idData = await idRes.json();
+    if (!idData.success || !idData.deviceId) throw new Error('No device ID');
+    const isFirst = Object.keys(groupMembers).length === 0;
+    if (isFirst) {
+      const res = await fetch(`/api/speaker/${currentSpeakerIp}/zone`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ slaves: [{ ip, deviceId: idData.deviceId }] }) });
+      if (!(await res.json()).success) throw new Error();
+    } else {
+      const res = await fetch(`/api/speaker/${currentSpeakerIp}/zone/add`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ slaveIp: ip, slaveDeviceId: idData.deviceId }) });
+      if (!(await res.json()).success) throw new Error();
+    }
+    groupMembers[ip] = { ip, name, deviceId: idData.deviceId };
+    const found = allSpeakers.find(s => s.ip === ip);
+    if (found) groupMembers[ip].name = found.name;
+    await loadSpeakerVolume(ip);
+    showToast(`${name} added to group`);
+    renderGroupList();
+  } catch (_) { showToast(`Could not add ${name}`, true); renderGroupList(); }
+}
+
+async function removeFromGroup(ip) {
+  const member = groupMembers[ip];
+  if (!member) return;
+  const btn = document.getElementById(`gtoggle-${ip.replace(/\./g, '-')}`);
+  if (btn) { btn.disabled = true; btn.textContent = '…'; }
+  try {
+    const res = await fetch(`/api/speaker/${currentSpeakerIp}/zone/remove`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ slaveIp: ip, slaveDeviceId: member.deviceId }) });
+    if (!(await res.json()).success) throw new Error();
+    delete groupMembers[ip];
+    delete speakerVolumes[ip];
+    showToast(`${member.name} removed from group`);
+    renderGroupList();
+  } catch (_) { showToast('Could not remove speaker', true); renderGroupList(); }
+}
+
+function setSpeakerVolume(ip, val) {
+  const label = document.getElementById(`gvol-${ip.replace(/\./g, '-')}`);
+  if (label) label.textContent = val;
+  speakerVolumes[ip] = parseInt(val, 10);
+  clearTimeout(volDebounces[ip]);
+  volDebounces[ip] = setTimeout(async () => {
+    try { await fetch(`/api/speaker/${ip}/volume`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ level: val }) }); } catch (_) {}
+  }, 200);
+}
+
+const SOURCE_ICONS = {
+  BLUETOOTH: '<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M17.71 7.71L12 2h-1v7.59L6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 11 14.41V22h1l5.71-5.71-4.3-4.29 4.3-4.29zM13 5.83l1.88 1.88L13 9.59V5.83zm1.88 10.46L13 18.17v-3.76l1.88 1.88z"/></svg>',
+  AIRPLAY: '<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M6 22h12l-6-6-6 6zM21 3H3c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h4v-2H3V5h18v12h-4v2h4c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2z"/></svg>',
+  AUX: '<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8z"/><circle cx="12" cy="12" r="3"/></svg>',
+  OPTICAL: '<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zM12 17c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z"/></svg>',
+  HDMI: '<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M4 6h16v2H4zm0 4h16v8H4zm2 2v4h12v-4H6z"/></svg>'
+};
+
+async function loadSources() {
+  const bar = document.getElementById('source-bar');
+  const btns = document.getElementById('source-buttons');
+  bar.classList.remove('hidden');
+  btns.innerHTML = '';
+  const PINNED = ['BLUETOOTH', 'AIRPLAY'];
+  for (const src of PINNED) { addSourceButton(btns, src); }
+  try {
+    const res = await fetch(`/api/speaker/${currentSpeakerIp}/sources`);
+    const data = await res.json();
+    const raw = data.data?.sources?.sourceItem;
+    const list = raw ? (Array.isArray(raw) ? raw : [raw]) : [];
+    const EXTRAS = ['AUX', 'OPTICAL', 'HDMI'];
+    const extras = list.filter(s => EXTRAS.includes(s['$']?.source)).map(s => s['$']?.source);
+    for (const src of extras) { addSourceButton(btns, src); }
+  } catch (_) {}
+}
+
+function addSourceButton(container, source) {
+  const btn = document.createElement('button');
+  btn.className = 'source-btn';
+  btn.id = `src-btn-${source}`;
+  btn.title = sourceLabel(source);
+  btn.innerHTML = `${SOURCE_ICONS[source] || ''}<span class="source-btn-label">${sourceLabel(source)}</span>`;
+  btn.onclick = () => switchSource(source);
+  container.appendChild(btn);
+}
+
+async function switchSource(source) {
+  document.querySelectorAll('.source-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById(`src-btn-${source}`)?.classList.add('active');
+  try {
+    const res = await fetch(`/api/speaker/${currentSpeakerIp}/select`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ source }) });
+    const data = await res.json();
+    if (data.success) { showToast(`Switched to ${sourceLabel(source)}`); setTimeout(refreshNowPlaying, 800); }
+    else { throw new Error(data.error || 'Switch failed'); }
+  } catch (e) { showToast(`Could not switch to ${sourceLabel(source)}`, true); setTimeout(refreshNowPlaying, 500); }
+}
+
+const SETUP_MODE_IP = '192.168.0.1';
+
+function openSetupWizard() {
+  selectedProduct = null;
+  currentWizardStep = 1;
+  renderProductList();
+  goToWizardStep(1);
+  document.getElementById('wifi-wizard').classList.remove('hidden');
+  document.body.style.overflow = 'hidden';
+}
+
+function closeSetupWizard() {
+  document.getElementById('wifi-wizard').classList.add('hidden');
+  document.body.style.overflow = '';
+  selectedProduct = null;
+}
+
+function wizardOverlayClick(e) { if (e.target === document.getElementById('wifi-wizard')) closeSetupWizard(); }
+
+function renderProductList() {
+  const grid = document.getElementById('product-list');
+  grid.innerHTML = '';
+  BOSE_PRODUCTS.forEach(product => {
+    const card = document.createElement('button');
+    card.className = 'product-card';
+    card.type = 'button';
+    card.innerHTML = `<div class="product-icon">${product.icon}</div><h4 class="product-name">${product.name}</h4>`;
+    card.onclick = () => selectProduct(product);
+    grid.appendChild(card);
+  });
+}
+
+function selectProduct(product) {
+  selectedProduct = product;
+  document.getElementById('setup-title').textContent = `Put your ${product.name} in setup mode`;
+  document.getElementById('setup-icon').textContent = product.icon;
+  document.getElementById('setup-instructions').innerHTML = product.instructions;
+  goToWizardStep(2);
+}
+
+function goToWizardStep(n) {
+  for (let i = 1; i <= 6; i++) { document.getElementById(`wstep-${i}`)?.classList.toggle('hidden', i !== n); }
+  const dotCount = 5;
+  for (let i = 1; i <= dotCount; i++) {
+    const dot = document.getElementById(`wdot-${i}`);
+    const line = document.getElementById(`wline-${i}`);
+    if (dot) { dot.classList.toggle('active', i <= n); dot.classList.toggle('complete', i < n); }
+    if (line) line.classList.toggle('active', i < n);
+  }
+  currentWizardStep = n;
+  if (n === 3) { const ps = document.getElementById('probe-status'); if (ps) { ps.classList.add('hidden'); ps.className = 'wizard-probe hidden'; } }
+}
+
+function togglePasswordVisibility() {
+  const input = document.getElementById('wifi-password');
+  const btn = document.getElementById('btn-show-pw');
+  if (input.type === 'password') { input.type = 'text'; btn.textContent = '🙈'; }
+  else { input.type = 'password'; btn.textContent = '👁'; }
+}
+
+async function checkSetupConnection() {
+  const probeEl = document.getElementById('probe-status');
+  probeEl.textContent = 'Checking connection…';
+  probeEl.className = 'wizard-probe';
+  try {
+    const res = await fetch(`/api/probe/${SETUP_MODE_IP}`);
+    const data = await res.json();
+    if (data.success) {
+      const name = data.data?.info?.name || 'your speaker';
+      probeEl.textContent = `✓ Connected to ${name}`;
+      probeEl.className = 'wizard-probe probe-ok';
+      setTimeout(() => goToWizardStep(4), 900);
+    } else { throw new Error(data.error); }
+  } catch (_) {
+    probeEl.textContent = 'Can\'t reach speaker. Make sure you\'re connected to its WiFi hotspot and try again.';
+    probeEl.className = 'wizard-probe probe-fail';
+  }
+}
+
+async function provisionWifi() {
+  const ssid = document.getElementById('wifi-ssid').value.trim();
+  const password = document.getElementById('wifi-password').value;
+  if (!ssid) { showToast('Please enter your WiFi network name', true); document.getElementById('wifi-ssid').focus(); return; }
+  goToWizardStep(5);
+  document.getElementById('provision-icon').textContent = '⏳';
+  document.getElementById('provision-title').textContent = 'Sending credentials…';
+  document.getElementById('provision-msg').textContent = 'Sending your WiFi information to the speaker. This takes a few seconds.';
+  document.getElementById('provision-spinner').style.display = 'block';
+  document.getElementById('btn-provision-retry').classList.add('hidden');
+  try {
+    const res = await fetch('/api/provision-wifi', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ speakerIp: SETUP_MODE_IP, ssid, password }) });
+    const data = await res.json();
+    document.getElementById('provision-spinner').style.display = 'none';
+    if (data.success) { document.getElementById('joined-network-name').textContent = `"${ssid}"`; goToWizardStep(6); }
+    else { throw new Error(data.error || 'Could not send credentials'); }
+  } catch (e) {
+    document.getElementById('provision-spinner').style.display = 'none';
+    document.getElementById('provision-icon').textContent = '❌';
+    document.getElementById('provision-title').textContent = 'Could not reach speaker';
+    document.getElementById('provision-msg').textContent = 'Make sure your computer is still connected to the speaker\'s WiFi hotspot and try again. ' + (e.message ? `(${e.message})` : '');
+    document.getElementById('btn-provision-retry').classList.remove('hidden');
+  }
+}
+
+function finishSetupWizard() {
+  closeSetupWizard();
+  document.getElementById('speaker-list').innerHTML = '';
+  document.getElementById('discovery-status').textContent = 'Looking for your newly connected speaker…';
+  showToast('Searching for your speaker…');
+  setTimeout(discoverSpeakers, 2000);
+}
+
+let swipeStartX = 0;
+let swipeStartY = 0;
+let swipeAxis = null;
+let skipSwipe = false;
+
+document.addEventListener('DOMContentLoaded', () => {
+  const player = document.getElementById('player-section');
+  player.addEventListener('touchstart', e => {
+    skipSwipe = e.target.tagName === 'INPUT' || !!e.target.closest('input');
+    swipeStartX = e.changedTouches[0].clientX;
+    swipeStartY = e.changedTouches[0].clientY;
+    swipeAxis = null;
+    if (!skipSwipe) player.style.transition = 'none';
+  }, { passive: true });
+
+  player.addEventListener('touchmove', e => {
+    if (!currentSpeakerIp || skipSwipe) return;
+    const dx = e.changedTouches[0].clientX - swipeStartX;
+    const dy = e.changedTouches[0].clientY - swipeStartY;
+    if (!swipeAxis && (Math.abs(dx) > 10 || Math.abs(dy) > 10)) { swipeAxis = Math.abs(dx) >= Math.abs(dy) ? 'horizontal' : 'vertical'; }
+    if (swipeAxis === 'horizontal' && discoveredSpeakers.length > 1) {
+      e.preventDefault();
+      player.style.transform = `translateX(${dx}px)`;
+      player.style.opacity = String(Math.max(0.5, 1 - Math.abs(dx) / (window.innerWidth * 0.85)));
+    }
+  }, { passive: false });
+
+  player.addEventListener('touchend', e => {
+    if (skipSwipe) { skipSwipe = false; return; }
+    const dx = e.changedTouches[0].clientX - swipeStartX;
+    const dy = e.changedTouches[0].clientY - swipeStartY;
+    const isSwipe = swipeAxis === 'horizontal' && Math.abs(dx) > 55 && Math.abs(dx) > Math.abs(dy) * 1.8 && discoveredSpeakers.length > 1;
+    if (isSwipe) {
+      const goingLeft = dx < 0;
+      const exitX = goingLeft ? -window.innerWidth : window.innerWidth;
+      const enterX = !goingLeft ? -window.innerWidth : window.innerWidth;
+      player.style.transition = 'transform 0.22s ease-in, opacity 0.22s ease-in';
+      player.style.transform = `translateX(${exitX}px)`;
+      player.style.opacity = '0';
+      setTimeout(() => {
+        navigateSpeaker(goingLeft ? 1 : -1);
+        player.style.transition = 'none';
+        player.style.transform = `translateX(${enterX}px)`;
+        player.style.opacity = '1';
+        requestAnimationFrame(() => { requestAnimationFrame(() => { player.style.transition = 'transform 0.28s ease-out'; player.style.transform = 'translateX(0)'; }); });
+      }, 230);
+    } else {
+      player.style.transition = 'transform 0.28s ease-out, opacity 0.2s ease-out';
+      player.style.transform = 'translateX(0)';
+      player.style.opacity = '1';
+    }
+  }, { passive: true });
+});
+
+function navigateSpeaker(delta) {
+  if (discoveredSpeakers.length <= 1) return;
+  const idx = discoveredSpeakers.findIndex(s => s.ip === currentSpeakerIp);
+  if (idx === -1) return;
+  const next = discoveredSpeakers[(idx + delta + discoveredSpeakers.length) % discoveredSpeakers.length];
+  showPlayer(next.ip, next.name);
+}
+
+function updateSpeakerNav() {
+  const el = document.getElementById('speaker-nav-indicator');
+  if (el) el.classList.add('hidden');
+}
+
+document.addEventListener('keydown', (e) => {
+  if (!currentSpeakerIp) return;
+  if (e.target.tagName === 'INPUT') return;
+  if (e.code === 'Space') { e.preventDefault(); sendKey('PLAY_PAUSE'); }
+  if (e.code === 'ArrowRight') sendKey('NEXT_TRACK');
+  if (e.code === 'ArrowLeft') sendKey('PREV_TRACK');
+  if (e.code === 'ArrowUp') sendKey('VOLUME_UP');
+  if (e.code === 'ArrowDown') sendKey('VOLUME_DOWN');
+  if (e.code === 'KeyM') sendKey('MUTE');
+});
+  </script>
+</body>
+</html>
